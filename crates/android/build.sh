@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-/home/by/Android/Sdk/ndk/27.2.12479018}"
 # Build libbitspring.so into an Android jniLibs folder: <out-dir>/<abi>/libbitspring.so.
 #
 #   crates/android/build.sh <debug|release> <out-dir> [--no-default-features] [--features <list>] [abi ...]

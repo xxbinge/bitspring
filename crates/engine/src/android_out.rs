@@ -862,6 +862,11 @@ fn classify(kind: i32) -> Option<(Transport, Option<&'static str>, u8)> {
         9 | 10 | 29 => (Transport::Hdmi, None, 2),                  // HDMI / HDMI_ARC / HDMI_EARC
         11 | 12 | 22 => (Transport::Usb, None, 4),                  // USB_DEVICE / ACCESSORY / HEADSET
         13 => (Transport::Other(kind as u32), Some("Dock"), 2),
+                // 新增：TYPE_BUS (21)。Android Automotive 把车机内置音频输出抽象为总线设备，
+                // 类型是 21。给它一个较高的优先级（3），使其在默认选择时优先于普通扬声器。
+                // 具体的多声道筛选在 android_outputs() 中完成，这里只负责“允许列出”。
+                21 => (Transport::BuiltIn, None, 3),          // TYPE_BUS
+
         _ => return None, // earpiece, telephony, remote submix, buses…
     })
 }
@@ -1013,7 +1018,22 @@ fn android_outputs() -> Result<(Vec<Raw>, u32)> {
             } else {
                 Vec::new()
             };
-            let name = builtin.map(str::to_string).unwrap_or(product);
+            //let name = builtin.map(str::to_string).unwrap_or(product);原始代码
+            let name = match builtin {
+                Some(b) => b.to_string(),
+                None => {
+                    // TYPE_BUS：显示 设备名 (id X, Y ch)，方便区分 10 个同名总线
+                    if kind == 21 {
+                        format!("{} (id {}, {} ch)", product.trim(), id, channels)
+                    } else {
+                        product
+                    }
+                }
+            };
+
+            // 新增：TYPE_BUS 且 6 声道以上的媒体总线优先级更高，默认选中它
+            let prio = if kind == 21 && channels >= 6 { 5 } else { prio };
+            //新增代码显示设备名称，通道id，声道数
             out.push(Raw { id, transport, name, channels, prio, bit_perfect });
         }
         log_outputs(env, mixer, &described);
@@ -2688,7 +2708,13 @@ impl Player {
             vec![RateRange::exact(info.mixer_rate as f64)]
         };
         let opts_eff = PlayOptions { exclusive: bit_perfect_on, ..opts.clone() };
-        let plan = output::plan(&track, &opts_eff, &rates, &info.name, dop_ok, &crate::channels::default_layout(2))?;
+
+                // 新增：读取设备声明的声道数，最多 6 声道（5.1）。
+                // 车机 TYPE_BUS 媒体总线声明 6 声道，之前硬编码为 2 导致 5.1 被下混成立体声。
+                let out_channels = info.output_channels.min(6) as usize;
+                let layout = crate::channels::default_layout(out_channels);
+                let plan = output::plan(&track, &opts_eff, &rates, &info.name, dop_ok, &layout)?;
+
         let target = plan.target as u32;
 
         // The bit-perfect format at the target rate: integer first, ≥24-bit for DoP.
@@ -2723,11 +2749,14 @@ impl Player {
         let (plan, rate) = if bit_perfect || !bit_perfect_on {
             (plan, target)
         } else {
-            let p = output::plan(&track, &PlayOptions { exclusive: false, ..opts.clone() }, &[RateRange::exact(info.mixer_rate as f64)], &info.name, false, &crate::channels::default_layout(2))?;
+            //这段是 start_android() 里的回退路径规划：当走不了 bit-perfect（独占/直通）模式时，重新按 Android 系统混音器（mixer）的条件规划一次播放。
+            let p = output::plan(&track, &PlayOptions { exclusive: false, ..opts.clone() }, &[RateRange::exact(info.mixer_rate as f64)], &info.name, false, &layout)?;
             (p, info.mixer_rate)
         };
 
-        let channels = 2usize;
+
+        let channels = out_channels;// 新增：使用设备的实际声道数，而不是固定 2 声道。
+
         let playback = Playback::new(track.clone(), opts, &plan, rate as f64)?;
         let io = Box::new(IoContext { playback, format, channels });
         let io_addr = &*io as *const IoContext as usize;
