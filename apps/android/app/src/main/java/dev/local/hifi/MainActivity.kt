@@ -51,7 +51,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import java.lang.ref.WeakReference
-
+import dev.local.hifi.ui.theme.E8GlassWindow
+import dev.local.hifi.ui.theme.Look
 class MainActivity : ComponentActivity() {
     companion object {
         /** Rust (android_media.rs): storage access was just granted — scan the Music folder. */
@@ -144,11 +145,23 @@ class MainActivity : ComponentActivity() {
                 // Ask the engine how it stands only while the app can be seen.
                 repeatOnLifecycle(Lifecycle.State.STARTED) { model.core.whileVisible() }
             }
+
             setContent {
-                CompositionLocalProvider(LocalGlassBlur provides blur, LocalGlassTuning provides glassTuning) {
-                    AppShell(model.player, model.core.library, model.settings, model.shell, model.dictionaries, model.core.updates, model.core.checks, model.core.crashes)
+                val look = Look.of(model.settings.string("look", Look.Material.id))
+                E8GlassWindow(look) {
+                    CompositionLocalProvider(LocalGlassBlur provides blur, LocalGlassTuning provides glassTuning) {
+                        AppShell(model.player, model.core.library, model.settings, model.shell, model.dictionaries, model.core.updates, model.core.checks, model.core.crashes)
+                    }
                 }
-            }
+            }/*新增代码适配e8状态栏*/
+
+            //原始代码
+            //setContent {
+            //CompositionLocalProvider(LocalGlassBlur provides blur, LocalGlassTuning provides glassTuning) {
+            // AppShell(model.player, model.core.library, model.settings, model.shell, model.dictionaries, model.core.updates, model.core.checks, model.core.crashes)
+
+           // }
+           // }
         }
         // Restoring the activity (for example after a font-size change) should not repeat
         // permission prompts already shown by this activity.

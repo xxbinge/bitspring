@@ -65,12 +65,14 @@ private val scheme: ColorScheme = with(MaterialTokens.colors) {
 fun liveColors(look: Look, signal: SignalState): LiveColors = when (signal) {
     SignalState.BitPerfect -> LiveColors(
         live = Palette.Brass,
-        text = if (look == Look.Glass) Color(0xFFE3C486) else Color(0xFFDCBB76),
+        text = if (look.isGlass) Color(0xFFE3C486) else Color(0xFFDCBB76),
+        //text = if (look == Look.Glass) Color(0xFFE3C486) else Color(0xFFDCBB76),原代码
         onLive = Color(0xFF231900),
     )
     SignalState.Processed -> LiveColors(
         live = Palette.Violet,
-        text = if (look == Look.Glass) Color(0xFFB4A8F2) else Color(0xFFA699EE),
+        text = if (look.isGlass) Color(0xFFB4A8F2) else Color(0xFFA699EE),
+        //text = if (look == Look.Glass) Color(0xFFB4A8F2) else Color(0xFFA699EE),源代码
         onLive = Color(0xFF130C33),
     )
     SignalState.None -> LiveColors(live = Palette.Porcelain, text = Palette.Porcelain, onLive = Palette.Ink)
@@ -103,7 +105,11 @@ fun toneDot(tone: Tone): Color {
 
 @Composable
 fun BitSpringTheme(look: Look, signal: SignalState, content: @Composable () -> Unit) {
-    val tokens = if (look == Look.Glass) GlassTokens else MaterialTokens
+    val tokens = when (look) {
+        Look.Glass -> GlassTokens
+        Look.E8Glass -> E8GlassTokens
+        else -> MaterialTokens
+    }
     val target = liveColors(look, signal)
     // A new signal path changes the colour slowly, as the desktop's halo does.
     val live by animateColorAsState(target.live, tween(600), label = "live")

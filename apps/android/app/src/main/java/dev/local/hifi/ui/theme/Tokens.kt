@@ -13,13 +13,22 @@ enum class Look(val id: String) {
     Material("material"),
 
     /** Translucent floating panels over a backdrop made from the cover's colours. */
-    Glass("glass");
+    Glass("glass"),
+
+    /** 车机专用玻璃外观：E8 glass。 */
+    E8Glass("e8glass");
+
+    /** 是否属于玻璃系外观（Glass 或 E8Glass）。 */
+    val isGlass: Boolean get() = this == Glass || this == E8Glass
 
     companion object {
-        fun of(id: String?): Look = entries.find { it.id == id } ?: Material
+        fun of(id: String?): Look {
+            // 车机 E171：强制 E8Glass，忽略已保存的 look
+            if (android.os.Build.MODEL.equals("E171", ignoreCase = true)) return E8Glass
+            return entries.find { it.id == id } ?: Material
+        }
     }
 }
-
 /**
  * The semantic colours every screen draws with. Brass and violet are absent on purpose: they
  * reach a screen only through [LiveColors] (the signal state), never as a role of their own.
@@ -117,6 +126,32 @@ val GlassTokens = Tokens(
     ),
     shapes = Shapes(card = 34.dp, inset = 22.dp, segmentHeight = 46.dp),
 )
+
+
+val E8GlassTokens = Tokens(
+    look = Look.E8Glass,
+    colors = Colors(
+        background = Color(0xFF0A101C),
+        panel = Color(0x26FFFFFF),
+        bar = Color(0x1FFFFFFF),
+        control = Color(0x1AFFFFFF),
+        raised = Color(0x94030710),
+        on = Color(0xFFF1F4F2),
+        mist = Color(0xA8E8EEF0),
+        mistDim = Color(0x73E8EEF0),
+        outline = Color(0x2BFFFFFF),
+        selected = Color(0x4DFFFFFF),
+        onSelected = Color(0xFFF1F4F2),
+        mark = Color(0xFFEEF2F0),
+        onMark = Palette.Ink,
+        indicator = Color(0x42FFFFFF),
+        track = Color(0x33FFFFFF),
+        played = Color(0xFFF1F4F2),
+        alarm = Palette.Alarm,
+    ),
+    shapes = Shapes(card = 34.dp, inset = 22.dp, segmentHeight = 46.dp),
+)
+
 
 /**
  * The signal's colours: [live] is what plays now (the play key, the current row) and follows

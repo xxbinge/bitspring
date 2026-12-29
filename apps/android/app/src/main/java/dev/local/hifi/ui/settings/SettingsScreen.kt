@@ -162,7 +162,11 @@ private fun MainPage(settings: UiSettings, player: PlayerState, updates: Updates
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Text(s.t("settings.look"), style = Type.bodyLarge, color = c.on, modifier = Modifier.padding(bottom = 10.dp))
                     SegmentedRow(
-                        segments = listOf(Segment(Look.Material, s.t("settings.lookMaterial")), Segment(Look.Glass, s.t("settings.lookGlass"))),
+                        segments = listOf(
+                            Segment(Look.Material, s.t("settings.lookMaterial")),
+                            Segment(Look.Glass, s.t("settings.lookGlass")),
+                            Segment(Look.E8Glass, "E8 glass"),   // 车机专用玻璃外观
+                        ),
                         selected = look,
                         onSelect = { settings.putString("look", it.id) },
                         modifier = Modifier.fillMaxWidth(),
