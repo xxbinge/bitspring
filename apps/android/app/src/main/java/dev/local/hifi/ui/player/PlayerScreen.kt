@@ -201,15 +201,28 @@ fun PlayerScreen(player: PlayerState, settings: UiSettings, landscape: Boolean, 
         )
     }
 
+    val e8 = LocalTokens.current.look == Look.E8Glass
     if (landscape) {
         Row(modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                faceContent(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp))
-                dots(Modifier.padding(top = 6.dp))
-                signalStrip()
-                Spacer(Modifier.height(12.dp))
+            if (e8) {
+                // E8Glass 横屏：左控制，右脸
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) { controls() }
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    faceContent(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp))
+                    dots(Modifier.padding(top = 6.dp))
+                    signalStrip()
+                    Spacer(Modifier.height(12.dp))
+                }
+            } else {
+                // 其他外观横屏：左脸，右控制
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    faceContent(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp))
+                    dots(Modifier.padding(top = 6.dp))
+                    signalStrip()
+                    Spacer(Modifier.height(12.dp))
+                }
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) { controls() }
             }
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) { controls() }
         }
     } else {
         Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
