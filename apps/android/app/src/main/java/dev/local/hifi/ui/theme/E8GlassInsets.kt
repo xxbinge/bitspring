@@ -21,6 +21,7 @@ import androidx.core.view.WindowCompat
 /**
  * E8Glass 外观的窗口适配：
  * - 窗口缩小到内容区（状态栏 72px、dock 96px 留给系统），应用不覆盖这两块区域；
+ * - 窗口宽度撑满屏幕，避免左右留白；
  * - 窗口透明 + 系统栏透明，让半透明玻璃透出下层；
  * - 根 Box 首笔 BlendMode.Clear 清屏，避免不透明渲染器保留脏区导致闪烁。
  * 只在 look == Look.E8Glass 时生效，其他外观什么都不做。
@@ -60,6 +61,8 @@ fun E8GlassWindow(look: Look, content: @Composable () -> Unit) {
                 lp.gravity = Gravity.TOP
                 lp.y = topInset
                 lp.height = contentHeight
+                // 新增：宽度撑满屏幕，消除左右留白
+                lp.width = WindowManager.LayoutParams.MATCH_PARENT
                 window.attributes = lp
             }
             onDispose {
@@ -69,6 +72,8 @@ fun E8GlassWindow(look: Look, content: @Composable () -> Unit) {
                     lp.gravity = Gravity.TOP
                     lp.y = 0
                     lp.height = WindowManager.LayoutParams.MATCH_PARENT
+                    // 恢复宽度为 MATCH_PARENT，和其他外观一致
+                    lp.width = WindowManager.LayoutParams.MATCH_PARENT
                     window.attributes = lp
                 }
             }
