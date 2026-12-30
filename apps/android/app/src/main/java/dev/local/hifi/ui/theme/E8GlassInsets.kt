@@ -12,15 +12,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.LocalView
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 
 /**
  * E8Glass 外观的窗口适配：
  * - 窗口缩小到内容区（状态栏 72px、dock 96px 留给系统），应用不覆盖这两块区域；
- * - 窗口透明 + 系统栏透明，让半透明玻璃透出下层。
+ * - 窗口透明 + 系统栏透明，让半透明玻璃透出下层；
+ * - 根 Box 首笔 BlendMode.Clear 清屏，避免不透明渲染器保留脏区导致闪烁。
  * 只在 look == Look.E8Glass 时生效，其他外观什么都不做。
  *
  * 屏幕 2348x936：状态栏 72px，dock 96px。
@@ -30,11 +32,15 @@ fun E8GlassWindow(look: Look, content: @Composable () -> Unit) {
     if (look == Look.E8Glass) {
         val view = LocalView.current
         DisposableEffect(view) {
-            val activity = view.context.findActivity()
+            // 从 Context 链里找 Activity（LocalView.context 可能是 ContextWrapper）
+            var ctx: Context? = view.context
+            while (ctx is android.content.ContextWrapper && ctx !is Activity) {
+                ctx = ctx.baseContext
+            }
+            val activity = ctx as? Activity
             val window = activity?.window
             if (window != null) {
                 val density = view.resources.displayMetrics.density
-                // 用物理屏幕高度，而不是 displayMetrics.heightPixels（后者可能已扣除系统栏）
                 val screenHeight = physicalScreenHeight(view.context)
                 val topInset = (72 * density).toInt()
                 val bottomInset = (96 * density).toInt()
@@ -67,7 +73,14 @@ fun E8GlassWindow(look: Look, content: @Composable () -> Unit) {
                 }
             }
         }
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    // 首笔清屏：清掉上一帧残留像素，避免不透明渲染器保留脏区导致闪烁
+                    drawRect(color = ComposeColor.Transparent, blendMode = BlendMode.Clear)
+                }
+        ) {
             content()
         }
     } else {
@@ -87,14 +100,4 @@ private fun physicalScreenHeight(context: Context): Int {
         wm.defaultDisplay.getRealMetrics(dm)
         dm.heightPixels
     }
-}
-
-/** 从 Context 链里找 Activity（Compose 的 LocalView.context 可能是 ContextWrapper）。 */
-private fun Context.findActivity(): Activity? {
-    var ctx = this
-    while (ctx is android.content.ContextWrapper) {
-        if (ctx is Activity) return ctx
-        ctx = ctx.baseContext
-    }
-    return if (ctx is Activity) ctx else null
 }

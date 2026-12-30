@@ -131,26 +131,31 @@ val GlassTokens = Tokens(
 val E8GlassTokens = Tokens(
     look = Look.E8Glass,
     colors = Colors(
-        background = Color(0xFF0A101C),
-        panel = Color(0x26FFFFFF),
-        bar = Color(0x1FFFFFFF),
-        control = Color(0x1AFFFFFF),
-        raised = Color(0x94030710),
+        background = Color(0x00000000),        // 透明，透出系统壁纸
+        panel = Color(0xFF141E2A),             // 不透明深色面板
+        bar = Color(0xFF101820),               // 不透明
+        control = Color(0xFF16202C),           // 不透明
+        raised = Color(0xFF1E2A36),            // 不透明
         on = Color(0xFFF1F4F2),
-        mist = Color(0xA8E8EEF0),
-        mistDim = Color(0x73E8EEF0),
-        outline = Color(0x2BFFFFFF),
-        selected = Color(0x4DFFFFFF),
+        mist = Color(0xFFB3C0C8),
+        mistDim = Color(0xFF8090A0),
+        outline = Color(0xFF33414E),
+        selected = Color(0xFF2A3A48),          // 不透明选中色
         onSelected = Color(0xFFF1F4F2),
         mark = Color(0xFFEEF2F0),
         onMark = Palette.Ink,
-        indicator = Color(0x42FFFFFF),
-        track = Color(0x33FFFFFF),
+        indicator = Color(0xFF2A3A48),         // 不透明
+        track = Color(0xFF2C3D46),
         played = Color(0xFFF1F4F2),
         alarm = Palette.Alarm,
     ),
     shapes = Shapes(card = 34.dp, inset = 22.dp, segmentHeight = 46.dp),
 )
+
+
+
+
+
 
 
 /**
