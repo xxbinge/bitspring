@@ -36,6 +36,8 @@ data class Readout(
     val atDac: Boolean = false,
     /** What the DSD name goes with: "DoP", or the word for native. */
     val dsdUnit: String = "DoP",
+    /** 文件实际的声道布局："Stereo"、"5.1"、"7.1" 等，用于电平表按声道数显示。 */
+    val layout: String = "Stereo",
 )
 
 /** What reaches the DAC, in the two colours that mean it: what `live` and the glass halo go by. */
@@ -319,6 +321,7 @@ fun Strings.readout(
         rates = rates,
         atDac = signal != null && signal.exclusive && signal.transport != "Bluetooth" && signal.transport != "AirPlay",
         dsdUnit = if (signal?.native != null) t("unit.native") else "DoP",
+        layout = signal?.layout ?: "Stereo",   // 新增
     )
 }
 

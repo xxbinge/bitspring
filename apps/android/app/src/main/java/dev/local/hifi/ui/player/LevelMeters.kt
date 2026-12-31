@@ -44,13 +44,13 @@ private fun segDb(i: Int) = FLOOR + (i + 1) * -FLOOR / SEGMENTS
  * 0.8 dB per 40 ms frame (about 20 dB/s), and a peak mark that holds for 1.5 s, then sinks at
  * about 10 dB/s until the level meets it.
  */
-class MeterBallistics {
-    val level = DoubleArray(2) { FLOOR }
-    val hold = DoubleArray(2) { FLOOR }
-    private val holdAt = LongArray(2)
+class MeterBallistics(val channels: Int = 2) {
+    val level = DoubleArray(channels) { FLOOR }
+    val hold = DoubleArray(channels) { FLOOR }
+    private val holdAt = LongArray(channels)
 
     fun step(peaks: List<Double>, nowMs: Long) {
-        for (c in 0..1) {
+        for (c in 0 until channels) {
             level[c] = maxOf(peaks.getOrElse(c) { FLOOR }, level[c] - 0.8, FLOOR)
             if (level[c] >= hold[c]) {
                 hold[c] = level[c]
@@ -71,15 +71,23 @@ class MeterBallistics {
 }
 
 /**
- * L and R level meters, 30 segments from −60 dB. They ask [meter] once per 40 ms while
- * [playing], and keep going after a stop only until they have fallen back to rest.
+ * Level meters, 30 segments from −60 dB, one per channel of [layout]:
+ * Stereo → L/R, 5.1 → FL/FR/C/LFE/SL/SR, 7.1 → FL/FR/C/LFE/BL/BR/SL/SR.
+ * They ask [meter] once per 40 ms while [playing], and keep going after a stop only until
+ * they have fallen back to rest.
  */
 @Composable
-fun LevelMeters(playing: Boolean, meter: suspend () -> List<Double>, modifier: Modifier = Modifier) {
-    val ballistics = remember { MeterBallistics() }
-    // One state bumped per frame redraws the two ladders (Canvas reads it) without recomposing.
+fun LevelMeters(playing: Boolean, layout: String, meter: suspend () -> List<Double>, modifier: Modifier = Modifier) {
+    val labels = when (layout) {
+        "5.1" , "6.1"-> listOf("FL", "FR", "C", "LFE", "SL", "SR")
+        "7.1" -> listOf("FL", "FR", "C", "LFE", "BL", "BR", "SL", "SR")
+        else -> listOf("L", "R")
+    }
+    val channels = labels.size
+    val ballistics = remember(channels) { MeterBallistics(channels) }
+    // One state bumped per frame redraws the ladders (Canvas reads it) without recomposing.
     val frame = remember { mutableStateOf(0) }
-    LaunchedEffect(playing) {
+    LaunchedEffect(playing, channels) {
         var last = 0L
         while (playing || !ballistics.atRest) {
             val t = withFrameMillis { it }
@@ -95,8 +103,7 @@ fun LevelMeters(playing: Boolean, meter: suspend () -> List<Double>, modifier: M
         // A layer of their own, with no glass in it: 25 redraws a second (and the figures beside
         // them) leave the signal card and its blurred pane as they were drawn.
         Column(modifier.graphicsLayer(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MeterRow("L", 0, ballistics, frame)
-            MeterRow("R", 1, ballistics, frame)
+            labels.forEachIndexed { c, name -> MeterRow(name, c, ballistics, frame) }
         }
     }
 }
@@ -105,7 +112,8 @@ fun LevelMeters(playing: Boolean, meter: suspend () -> List<Double>, modifier: M
 private fun MeterRow(name: String, c: Int, b: MeterBallistics, frame: MutableState<Int>) {
     val colors = LocalTokens.current.colors
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(name, style = Type.caption, color = colors.mist, modifier = Modifier.width(10.dp))
+        // 24dp for "FL"/"LFE", wider than the old 10dp that fit only "L"/"R".
+        Text(name, style = Type.caption, color = colors.mist, modifier = Modifier.width(24.dp))
         Canvas(Modifier.weight(1f).padding(start = 10.dp).height(11.dp)) {
             frame.value
             val gap = 3.dp.toPx()

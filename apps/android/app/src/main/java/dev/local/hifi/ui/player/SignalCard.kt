@@ -77,7 +77,7 @@ fun SignalCard(readout: Readout, playing: Boolean, meter: suspend () -> List<Dou
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
             ) {
                 Numbers(readout)
-                Meters(playing, meter)
+                Meters(readout, playing, meter)
             }
             Column {
                 if (readout.chain != null) Chain(readout.chain, readout.links, Modifier.padding(horizontal = 6.dp).padding(bottom = 10.dp))
@@ -87,7 +87,7 @@ fun SignalCard(readout: Readout, playing: Boolean, meter: suspend () -> List<Dou
         } else {
             Column(Modifier.padding(top = 16.dp)) {
                 Numbers(readout)
-                Meters(playing, meter)
+                Meters(readout, playing, meter)
             }
             Column {
                 if (readout.chain != null) {
@@ -155,9 +155,10 @@ private fun Numbers(readout: Readout) {
     Text(readout.source, style = Type.body, color = c.mist, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
 }
 
+
 @Composable
-private fun Meters(playing: Boolean, meter: suspend () -> List<Double>) {
-    LevelMeters(playing, meter, Modifier.padding(bottom = 8.dp))
+private fun Meters(readout: Readout, playing: Boolean, meter: suspend () -> List<Double>) {
+    LevelMeters(playing, readout.layout, meter, Modifier.padding(bottom = 8.dp))
 }
 
 /**
